@@ -106,6 +106,28 @@ def main() -> None:
     pw = {k: {"base_sd_diff": se[k]["sd_diff"], "n": se[k]["n"], **power(pairs[k], rng)}
           for k in bases}
 
+    # promotion probability of each actual growth comparison at the gain that the fitted
+    # learning curve (results/learning_curve_fit.json) predicts for its photograph ratio;
+    # separate RNG, so the grid above stays unchanged
+    lc = json.loads((ROOT / "results/learning_curve_fit.json").read_text())
+    slope = lc["slope_b_per_doubling"]
+    photos = {v["version"]: v["train_photographs"] for v in reg["versions"]}
+    rng2 = np.random.default_rng(SEED + 1)
+    expected = {}
+    for v in reg["versions"]:
+        k, ref = v["version"], v["gate"].get("compared_to")
+        if ref is None:
+            continue
+        key = f"growth_v{k}_vs_v{ref}"
+        gain = float(slope * np.log2(photos[k] / photos[ref]))
+        c = pairs[key] - pairs[key].mean()
+        hits = sum(decide(c[rng2.integers(0, c.size, c.size)] + gain, np.zeros(c.size), margin=MARGIN).promoted
+                   for _ in range(N_SIM))
+        _, ci = wilson_ci(hits, N_SIM)
+        expected[key] = {"train_photographs": [photos[ref], photos[k]], "ratio": photos[k] / photos[ref],
+                         "expected_gain": gain, "p_promote_at_expected_gain": hits / N_SIM,
+                         "wilson_ci95": list(ci), "observed_mean_diff": float(pairs[key].mean())}
+
     seeds = {}
     for p in sorted(ROOT.glob("results/comparison*/summary.json")):
         s = json.loads(p.read_text())["unet"]
@@ -144,6 +166,10 @@ def main() -> None:
                              "method": "centred observed paired differences resampled with "
                                        "replacement (n images) + Delta, gate.decide vs zeros",
                              "results": pw},
+        "expected_gain_promotion": {"method": "gain = slope_b_per_doubling * log2(photographs ratio) of the "
+                                              "learning-curve fit; same simulation as power_simulation, "
+                                              f"rng seed {SEED + 1}", "slope_b_per_doubling": slope,
+                                    "results": expected},
         "seed_to_seed_unet": seed_part,
     }
     OUT.write_text(json.dumps(out, indent=2))

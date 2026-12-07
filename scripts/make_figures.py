@@ -24,12 +24,16 @@ GEN = ROOT / "docs" / "thesis" / "generated"
 OKABE = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#000000"]
 LABEL = {"unet": "U-Net", "yoloseg": "YOLOv8-seg"}
 COL = {"unet": OKABE[0], "yoloseg": OKABE[1]}
+# Every figure is drawn at the width it is printed at (the \includegraphics width in
+# docs/thesis/chapters) and saved at exactly that size, so the sizes below are the printed
+# font sizes: nothing under 7 pt, axis labels and titles 8.5 to 9 pt.
 plt.rcParams.update({
-    "font.family": "serif", "font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9,
-    "legend.fontsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8, "axes.spines.top": False,
-    "axes.spines.right": False, "pdf.fonttype": 42, "savefig.bbox": "tight", "figure.dpi": 150,
+    "font.family": "serif", "font.size": 8, "axes.titlesize": 9, "axes.labelsize": 8.5,
+    "legend.fontsize": 7.5, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "axes.spines.top": False,
+    "axes.spines.right": False, "pdf.fonttype": 42, "savefig.bbox": "standard", "figure.dpi": 150,
+    "figure.constrained_layout.use": True,
 })
-W = 5.9   # text width in inches (A4, 3 cm + 2.5 cm margins)
+W = 5.9   # text width in inches (A4, 3 cm + 2.5 cm margins, 0.5 cm binding offset)
 
 macros: dict[str, str] = {}
 
@@ -50,16 +54,16 @@ def per_image(model, split):
 
 
 def fig_dice_distribution():
-    fig, ax = plt.subplots(figsize=(W * 0.62, 2.4))
+    fig, ax = plt.subplots(figsize=(W * 0.44, 1.6))     # printed at 0.44 \textwidth, beside training_curves
     data = []
     for i, m in enumerate(("unet", "yoloseg")):
         d = [float(r["dice"]) for r in per_image(m, "test") if r["gt_positive"] == "True"]
         data.append(d)
         x = np.random.default_rng(i).normal(i + 1, 0.06, len(d))
-        ax.scatter(x, d, s=6, color=COL[m], alpha=0.45, linewidths=0)
+        ax.scatter(x, d, s=5, color=COL[m], alpha=0.45, linewidths=0)
     bp = ax.boxplot(data, widths=0.35, showfliers=False, medianprops={"color": "black"})
     ax.set_xticks([1, 2], [LABEL["unet"], LABEL["yoloseg"]])
-    ax.set_ylabel("per-image Dice (test, ulcer present)")
+    ax.set_ylabel("Dice per photograph")
     ax.set_ylim(-0.02, 1.02)
     save(fig, "comparison_dice_distribution")
 
@@ -79,7 +83,7 @@ def fig_stage_dice(summary):
 
 def fig_false_positives(evals):
     order = [("BG", "background"), ("N", "healthy skin"), ("D", "diabetic"), ("V", "venous"), ("S", "surgical")]
-    fig, ax = plt.subplots(figsize=(W, 2.3))
+    fig, ax = plt.subplots(figsize=(W * 0.7, 1.85))     # printed at 0.7 \textwidth
     for i, m in enumerate(("unet", "yoloseg")):
         e = evals[m]["extra_negatives"]
         v = [e[k]["false_positive_rate"] for k, _ in order]
@@ -108,16 +112,20 @@ def fig_threshold_curves(evals):
 
 
 def fig_training_curves():
-    fig, axes = plt.subplots(1, 2, figsize=(W, 2.2))
+    from matplotlib.ticker import MultipleLocator
+    # printed at 0.52 \textwidth beside comparison_dice_distribution; shared y axis
+    fig, axes = plt.subplots(1, 2, figsize=(W * 0.52, 1.6), sharey=True)
     h = list(csv.DictReader(open(ROOT / "runs" / "compare" / "unet" / "history.csv")))
-    axes[0].plot([int(r["epoch"]) for r in h], [float(r["val_dice"]) for r in h], color=COL["unet"])
-    axes[0].set_xlabel("epoch"); axes[0].set_ylabel("val binary Dice (thr. 0.5)"); axes[0].set_title("U-Net")
+    axes[0].plot([int(r["epoch"]) for r in h], [float(r["val_dice"]) for r in h], color=COL["unet"], lw=1)
+    axes[0].set_ylabel("validation Dice"); axes[0].set_title("U-Net")
     sel = json.load(open(ROOT / "runs" / "compare" / "yoloseg" / "selection.json"))
     pts = sorted((int(k[5:-3]), v) for k, v in sel["scores"].items())
-    axes[1].plot([p[0] + 1 for p in pts], [p[1] for p in pts], color=COL["yoloseg"])
-    axes[1].set_xlabel("epoch"); axes[1].set_ylabel("val binary Dice (conf. 0.25)"); axes[1].set_title("YOLOv8-seg")
-    for a in axes:
-        a.set_ylim(0, 1)
+    axes[1].plot([p[0] + 1 for p in pts], [p[1] for p in pts], color=COL["yoloseg"], lw=1)
+    axes[1].set_title("YOLOv8-seg")
+    for a, note in zip(axes, ("thr. 0.5", "conf. 0.25")):    # operating point of the binary Dice
+        a.set_xlabel("epoch"); a.set_ylim(0, 1)
+        a.xaxis.set_major_locator(MultipleLocator(20))
+        a.text(0.96, 0.04, note, transform=a.transAxes, ha="right", va="bottom", fontsize=7.5)
     save(fig, "training_curves")
 
 
@@ -160,25 +168,24 @@ def fig_dataset_distribution():
     owner = {ph: sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] for ph, c in src_of.items()}
     sources = sorted(set(owner.values()))
     count = Counter((split_of[ph], owner[ph]) for ph in owner)
-    fig, axes = plt.subplots(1, 2, figsize=(W, 2.6))
+    fig, axes = plt.subplots(1, 2, figsize=(W, 2.5))     # printed at \textwidth
     x = np.arange(len(splits)); bottom = np.zeros(len(splits))
     for i, s in enumerate(sources):
         v = np.array([count[(sp, s)] for sp in splits])
         axes[0].bar(x, v, 0.6, bottom=bottom, color=OKABE[i % len(OKABE)], label=s)
         bottom += v
     for xi, tot in zip(x, bottom):
-        axes[0].text(xi, tot + 8, f"{int(tot)}", ha="center", fontsize=7)
+        axes[0].text(xi, tot + 8, f"{int(tot)}", ha="center", fontsize=7.5)
     axes[0].set_xticks(x, splits); axes[0].set_ylabel("photographs")
     axes[0].set_title(f"(a) photographs per split and source (n = {len(owner)})")
-    axes[0].legend(fontsize=6, frameon=False, loc="upper right")
+    axes[0].legend(frameon=False, loc="upper right")
     width = 0.2
     for k in (1, 2, 3, 4):
         v = [sum(1 for ph in owner if split_of[ph] == sp and k in stages[ph]) for sp in splits]
         axes[1].bar(x + (k - 2.5) * width, v, width, color=OKABE[k - 1], label=f"stage {k}")
     axes[1].set_xticks(x, splits); axes[1].set_ylabel("photographs")
     axes[1].set_title("(b) photographs with a stage-k region")
-    axes[1].legend(fontsize=6, frameon=False)
-    fig.tight_layout()
+    axes[1].legend(frameon=False)
     save(fig, "dataset_distribution")
     return {sp: {s: count[(sp, s)] for s in sources} for sp in splits}
 
@@ -224,22 +231,23 @@ def growth():
     hi = [v["metrics"]["test_dice_ci95"][1] for v in vs]
     prom = [bool(v["gate"].get("promoted")) for v in vs]
     lc = learning_curve_points()
-    fig, ax = plt.subplots(figsize=(W * 0.8, 2.7))
+    fig, ax = plt.subplots(figsize=(W * 0.55, 2.0))     # printed at 0.55 \textwidth
     if lc:
         xs = list(lc); means = [float(np.mean(v)) for v in lc.values()]; sds = [float(np.std(v, ddof=1)) if len(v) > 1 else 0.0 for v in lc.values()]
         for x, v in lc.items():
-            ax.scatter([x] * len(v), v, s=10, color=OKABE[2], alpha=0.6, zorder=2)
-        ax.errorbar(xs, means, yerr=sds, color=OKABE[2], fmt="-s", ms=4, capsize=3, lw=1,
-                    label="random subsets, 3 seeds (mean $\\pm$ SD; dots: seeds)")
+            ax.scatter([x] * len(v), v, s=8, color=OKABE[2], alpha=0.6, linewidths=0, zorder=2)
+        ax.errorbar(xs, means, yerr=sds, color=OKABE[2], fmt="-s", ms=3.5, capsize=2.5, lw=1,
+                    label="learning curve (mean $\\pm$ SD)")
     ax.errorbar(photos, dice, yerr=[np.subtract(dice, lo), np.subtract(hi, dice)], color=OKABE[0],
-                fmt="-", capsize=3, lw=1, label="system versions v0-v3 (95 % CI)")
-    for x, y, pr, v in zip(photos, dice, prom, vs):
-        ax.scatter([x], [y], s=36, zorder=3, color=OKABE[0] if pr else "white", edgecolors=OKABE[0])
-        ax.annotate(f"v{v['version']}", (x, y), textcoords="offset points", xytext=(0, 8), ha="center", fontsize=7)
-    ax.set_xlabel("training photographs (independent)")
+                fmt="-", capsize=2.5, lw=1, label="system versions v0–v3 (95 % CI)")
+    for x, y, pr, v, top in zip(photos, dice, prom, vs, hi):
+        ax.scatter([x], [y], s=26, zorder=3, color=OKABE[0] if pr else "white", edgecolors=OKABE[0])
+        ax.annotate(f"v{v['version']}", (x, top), textcoords="offset points", xytext=(0, 2), ha="center",
+                    va="bottom", fontsize=7.5)    # above the upper CI cap
+    ax.set_xlabel("training photographs")
     ax.set_ylabel("test Dice (frozen test)")
     ax.set_ylim(0.6, 0.9)
-    ax.legend(fontsize=6.5, loc="lower right", frameon=False)
+    ax.legend(loc="lower right", frameon=False, borderaxespad=0.2, labelspacing=0.3)
     save(fig, "growth_learning_curve")
     for i, (x, v) in enumerate(lc.items()):
         k = chr(65 + i)
@@ -264,20 +272,25 @@ def piid():
         mac(f"piid{p}Sens", r["sensitivity"]); mac(f"piid{p}SensLo", r["sensitivity_ci95"][0])
         mac(f"piid{p}SensHi", r["sensitivity_ci95"][1]); mac(f"piid{p}StageAcc", r["stage_accuracy_detected"])
         mac(f"piid{p}Kappa", r["quadratic_kappa"])
-    fig, axes = plt.subplots(1, 2, figsize=(W, 2.4))
+    # printed at 0.65 \textwidth; shared y axis, one colour bar for the row share (cell text: photographs)
+    fig, axes = plt.subplots(1, 2, figsize=(W * 0.65, 1.8), sharey=True)
     for ax, m in zip(axes, ("unet", "yoloseg")):
         cm = np.array(json.load(open(RES / "external" / f"external_piid_{m}.json"))["confusion_rows_piid_stage_cols_pred0to4"])
         rown = cm / cm.sum(1, keepdims=True)
         # pcolormesh keeps the matrix a vector graphic (imshow would embed a raster image)
-        ax.pcolormesh(np.arange(cm.shape[1] + 1) - 0.5, np.arange(cm.shape[0] + 1) - 0.5, rown,
-                      cmap="Blues", vmin=0, vmax=1, edgecolors="face", linewidth=0)
+        mesh = ax.pcolormesh(np.arange(cm.shape[1] + 1) - 0.5, np.arange(cm.shape[0] + 1) - 0.5, rown,
+                             cmap="Blues", vmin=0, vmax=1, edgecolors="face", linewidth=0)
         ax.set_xlim(-0.5, cm.shape[1] - 0.5); ax.set_ylim(cm.shape[0] - 0.5, -0.5); ax.set_aspect("equal")
         for i in range(cm.shape[0]):
             for j in range(cm.shape[1]):
-                ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=7,
+                ax.text(j, i, cm[i, j], ha="center", va="center", fontsize=8,
                         color="white" if rown[i, j] > 0.55 else "black")
         ax.set_xticks(range(5), ["none", "1", "2", "3", "4"]); ax.set_yticks(range(4), ["1", "2", "3", "4"])
-        ax.set_xlabel("predicted stage"); ax.set_ylabel("PIID stage"); ax.set_title(LABEL[m])
+        ax.tick_params(length=2, pad=2)
+        ax.set_xlabel("predicted stage"); ax.set_title(LABEL[m])
+    axes[0].set_ylabel("PIID stage")
+    cb = fig.colorbar(mesh, ax=axes, ticks=[0, 0.5, 1], shrink=0.68, aspect=11, pad=0.03)
+    cb.set_label("row share"); cb.ax.tick_params(length=2, pad=2); cb.outline.set_linewidth(0.5)
     save(fig, "external_piid_confusion")
 
 
@@ -287,6 +300,38 @@ def agreement():
     mac("agrDiceLo", a["binary_dice_ci95"][0]); mac("agrDiceHi", a["binary_dice_ci95"][1])
     mac("agrDiceMedian", a["binary_dice_median"]); mac("agrStagePairs", a["stage_pairs"], "{}")
     mac("agrStageAgree", a["dominant_stage_agreement"])
+    mac("agrStageBothOne", a["stage_confusion"]["1->1"], "{}")
+    mac("agrKappa", a["cohen_kappa"], "{:+.2f}"); mac("agrKappaLo", a["cohen_kappa_ci95"][0], "{:+.2f}")
+    mac("agrKappaHi", a["cohen_kappa_ci95"][1], "{:+.2f}")
+
+
+def sensitivity():
+    """Frame-filling test labels (results/frame_label_sensitivity.json), residual-copy shortlist
+    (results/residual_copy_shortlist.json), PIID McNemar (results/external/piid_extra.json) and the
+    promotion probability at the gain the learning curve predicts (results/gate_power.json)."""
+    f = json.load(open(RES / "frame_label_sensitivity.json"))
+    s0 = f["comparison_seed0"]
+    mac("frameN", len(s0["frame_filling"]), "{}")
+    mac("frameAreaMin", 100 * min(x["gt_area"] for x in s0["frame_filling"]), "{:.1f}")
+    w = s0["without_frame_filling"]
+    mac("frameNPos", w["n_pos"], "{}"); mac("frameP", w["p_value"])
+    mac("frameDiff", w["mean_diff"], "{:+.3f}"); mac("frameDiffLo", w["ci95"][0], "{:+.3f}")
+    mac("frameDiffHi", w["ci95"][1], "{:+.3f}")
+    for tag, k in (("SOne", "comparison_seed1"), ("STwo", "comparison_seed2")):
+        w = f[k]["without_frame_filling"]
+        mac(f"frame{tag}Diff", w["mean_diff"], "{:+.3f}"); mac(f"frame{tag}DiffLo", w["ci95"][0], "{:+.3f}")
+        mac(f"frame{tag}DiffHi", w["ci95"][1], "{:+.3f}")
+    c = json.load(open(RES / "residual_copy_shortlist.json"))
+    best = max(c["pairs"], key=lambda q: q["orb_inliers"])
+    mac("copyImages", c["images"], "{}"); mac("copyShortlist", c["orb_shortlist"], "{}")
+    mac("copyRank", best["rank_of_copy"], "{}"); mac("copyInliers", best["orb_inliers"], "{}")
+    mac("copyOwnSlots", best["own_copies_in_shortlist"], "{}")
+    pe = json.load(open(RES / "external" / "piid_extra.json"))["detected_by_both"]["mcnemar_exact_stage_correct"]
+    mac("piidOnlyUnet", pe["only_unet_correct"], "{}"); mac("piidOnlyYolo", pe["only_yoloseg_correct"], "{}")
+    mac("piidMcnemarP", pe["p_value"], "{:.4f}")
+    g = json.load(open(RES / "gate_power.json"))["expected_gain_promotion"]["results"]
+    for key, tag in (("growth_v1_vs_v0", "B"), ("growth_v2_vs_v1", "C"), ("growth_v3_vs_v1", "D")):
+        mac(f"gExpGain{tag}", g[key]["expected_gain"]); mac(f"gProm{tag}", g[key]["p_promote_at_expected_gain"], "{:.2f}")
 
 
 def seed1():
@@ -326,7 +371,7 @@ def main():
     fig_dice_distribution(); fig_stage_dice(summary); fig_false_positives(evals)
     fig_threshold_curves(evals); fig_training_curves(); fig_dataset_distribution()
     dataset_macros(); comparison_macros(summary, evals)
-    growth(); piid(); agreement(); seed1(); seed2()
+    growth(); piid(); agreement(); seed1(); seed2(); sensitivity()
     write_macros()
     print(f"{len(list(FIG.glob('*.pdf')))} figures, {len(macros)} macros")
 

@@ -1,0 +1,56 @@
+{
+  "images": 3091,
+  "orb_shortlist": 40,
+  "orb_min_inliers": 25,
+  "test_image": "roboflow_fid__Stage2_4_PNG.rf.1873e4cd3ca214bdb9edf8686a669714__115522",
+  "pairs": [
+    {
+      "train_image": "roboflow_maskrcnn__Chronic-ulcer-686-_jpg.rf.be59d321f4ef1a93efe72e6017cc2b81__185c82",
+      "rank_of_copy": 41,
+      "own_copies_in_shortlist": 7,
+      "orb_inliers": 6
+    },
+    {
+      "train_image": "roboflow_maskrcnn__Chronic-ulcer-686-_jpg.rf.0ffa6422f8501966f1c736649dde1ea0__a81653",
+      "rank_of_copy": 43,
+      "own_copies_in_shortlist": 7,
+      "orb_inliers": 19
+    },
+    {
+      "train_image": "roboflow_maskrcnn__Chronic-ulcer-686-_jpg.rf.74e6370aa8f5f823b9aa9351e71ed7f8__9aa85e",
+      "rank_of_copy": 26,
+      "own_copies_in_shortlist": 7,
+      "orb_inliers": 2
+    },
+    {
+      "train_image": "roboflow_maskrcnn__Chronic-ulcer-686-_jpg.rf.03a5d31b6ad8124af2eabbb197ac0431__21c0ab",
+      "rank_of_copy": 50,
+      "own_copies_in_shortlist": 7,
+      "orb_inliers": 18
+    },
+    {
+      "train_image": "roboflow_maskrcnn__Chronic-ulcer-686-_jpg.rf.b9cc0ebe283c13a8445ad34fe49022f8__e45884",
+      "rank_of_copy": 60,
+      "own_copies_in_shortlist": 7,
+      "orb_inliers": 3
+    },
+    {
+      "train_image": "roboflow_maskrcnn__Chronic-ulcer-686-_jpg.rf.20306be107bf92070ef06e58e5761046__9c5caa",
+      "rank_of_copy": 77,
+      "own_copies_in_shortlist": 7,
+      "orb_inliers": 31
+    },
+    {
+      "train_image": "roboflow_maskrcnn__Chronic-ulcer-686-_jpg.rf.8aea73cd0c10cffd52d392f86638d93b__61dc7c",
+      "rank_of_copy": 35,
+      "own_copies_in_shortlist": 7,
+      "orb_inliers": 3
+    },
+    {
+      "train_image": "roboflow_woundcare__Chronic-ulcer-686-_jpg.rf.e19d71b27d2817cfa80640c7437f333c__244a2b",
+      "rank_of_copy": 43,
+      "own_copies_in_shortlist": 7,
+      "orb_inliers": 19
+    }
+  ]
+}

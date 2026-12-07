@@ -61,3 +61,7 @@ data/seg_smoke_stage/
 docs/thesis/
 data/growth/
 system_ws/
+
+# Local tool state
+.coverage
+.claude/*.lock

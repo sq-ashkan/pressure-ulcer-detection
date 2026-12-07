@@ -326,6 +326,54 @@
       }
     }
   },
+  "expected_gain_promotion": {
+    "method": "gain = slope_b_per_doubling * log2(photographs ratio) of the learning-curve fit; same simulation as power_simulation, rng seed 12346",
+    "slope_b_per_doubling": 0.035846471544469474,
+    "results": {
+      "growth_v1_vs_v0": {
+        "train_photographs": [
+          162,
+          313
+        ],
+        "ratio": 1.9320987654320987,
+        "expected_gain": 0.034060200430607854,
+        "p_promote_at_expected_gain": 0.586,
+        "wilson_ci95": [
+          0.5551991092840345,
+          0.6161426641591063
+        ],
+        "observed_mean_diff": 0.04955267218874372
+      },
+      "growth_v2_vs_v1": {
+        "train_photographs": [
+          313,
+          458
+        ],
+        "ratio": 1.463258785942492,
+        "expected_gain": 0.019686342366098137,
+        "p_promote_at_expected_gain": 0.488,
+        "wilson_ci95": [
+          0.45712383226342285,
+          0.5189680133026505
+        ],
+        "observed_mean_diff": -0.005923482197939424
+      },
+      "growth_v3_vs_v1": {
+        "train_photographs": [
+          313,
+          618
+        ],
+        "ratio": 1.97444089456869,
+        "expected_gain": 0.035181310905689205,
+        "p_promote_at_expected_gain": 0.664,
+        "wilson_ci95": [
+          0.6341458548269566,
+          0.6925989224367074
+        ],
+        "observed_mean_diff": -0.001263800647281006
+      }
+    }
+  },
   "seed_to_seed_unet": {
     "seeds": {
       "seed0": {
