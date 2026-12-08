@@ -4,7 +4,7 @@
 23 August 2024, 20 pages — `docs/private/Anleitung_Abschlussarbeiten.pdf` (not
 redistributed). Read completely on 2026-11-05; section numbers (§) refer to the PDF.
 Where this file and the PDF differ, the PDF wins. The PPA template
-(`docs/report/main.tex`, graded 1.0) is the technical starting point; the deviations
+(`docs/praxisprojekt/report/main.tex`, graded 1.0) is the technical starting point; the deviations
 it has from the PDF are listed in part H and must be fixed in the thesis.
 
 ## A. Structure of an engineering thesis (§1.1, §3, §8)
